@@ -23,26 +23,36 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-   
+
     await client.connect();
 
     const bloodCollection = client.db('bloodDB').collection('blood');
 
-    app.get('/blood',async (req,res)=>{
-      const result = await bloodCollection.find().toArray();
-      res.send(result);
-    })
+    app.get('/blood', async (req, res) => {
+      const { bloodGroup, districtId, upazila } = req.query;
+      const query = {
+        role: "donor",
+        status: "active",
+      };
+      if (bloodGroup) query.bloodGroup = bloodGroup;
+      if (districtId) query.districtId = districtId;
+      if (upazila) query.upazila = upazila;
 
-    app.post('/blood',async(req,res)=>{
-      const newBlood = req.body;
-      const result = await bloodCollection.insertOne(newBlood);
-      res.send(result)
-    })
-    
+      const result = await bloodCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    app.post('/blood', async (req, res) => {
+      const newDonor = req.body;
+      const result = await bloodCollection.insertOne(newDonor);
+      res.send(result);
+    });
+
+
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
-    
+
     // await client.close();
   }
 }
@@ -51,10 +61,10 @@ run().catch(console.dir);
 
 
 
-app.get('/',(req,res)=>{
-    res.send('hellooooo')
+app.get('/', (req, res) => {
+  res.send('hellooooo')
 })
 
-app.listen(port,()=>{
-    console.log(`server running on port ${port}`);
+app.listen(port, () => {
+  console.log(`server running on port ${port}`);
 })

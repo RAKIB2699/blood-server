@@ -1,6 +1,6 @@
 require('dotenv').config();
 const express = require('express');
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const cors = require('cors');
 
 const app = express();
@@ -31,12 +31,10 @@ async function run() {
 
     // 👤 Get all users (needed for admin, volunteers list, etc.)
     app.get('/users', async (req, res) => {
-      try {
-        const users = await bloodCollection.find({}).toArray();
+      
+        const users = await bloodCollection.find().toArray();
         res.send(users);
-      } catch (error) {
-        res.status(500).send({ error: true, message: 'Failed to fetch users' });
-      }
+     
     });
 
     //  Get user by email
@@ -73,8 +71,43 @@ async function run() {
       res.send({ total });
     });
 
-    app.get('/api/stats/total-donation-requests', async (req, res) => {
-      const count = await donationRequestsCollection.estimatedDocumentCount();
+    //for admin all user page
+
+    // PATCH user status
+    app.patch('/users/:id/status', async (req, res) => {
+      const id = req.params.id;
+      const { status } = req.body;
+      const result = await bloodCollection.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: { status } }
+      );
+      res.send(result);
+    });
+
+    // PATCH user role
+    app.patch('/users/:id/role', async (req, res) => {
+      const id = req.params.id;
+      const { role } = req.body;
+      const update = {
+        $set:{
+          role,
+        }
+      }
+      const query = {_id: new ObjectId(id)}
+      const result = await bloodCollection.updateOne(query,update);
+      console.log('volun', result);
+      res.send(result);
+    });
+
+    //admin blood donation request
+    app.get('/all-blood-request', async(req, res)=>{
+      const result = await donationCollection.find().toArray()
+      res.send(result)
+    })
+
+
+    app.get('/stats/total-donation-requests', async (req, res) => {
+      const count = await donationCollection.estimatedDocumentCount();
       res.send({ total: count });
     });
 

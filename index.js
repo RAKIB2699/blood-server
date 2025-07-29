@@ -42,6 +42,32 @@ async function run() {
       res.send(result);
     });
 
+    app.get('/get-user-role', async (req, res) => {
+      console.log("Query params received:", req.query);  // debug line
+
+      const email = req.query.email;
+      if (!email) {
+        return res.status(400).send({ error: true, message: "Email is required" });
+      }
+
+      const user = await bloodCollection.findOne({ email: email });
+      if (!user) {
+        return res.status(404).send({ error: true, message: "User not found" });
+      }
+
+      res.send({ role: user.role, status: user.status });
+    });
+
+
+
+
+    // app.get('/request', async (req, res) => {
+    //   const status = req.query.status;
+    //   const query = status ? { status } : {};
+    //   const result = await donationCollection.find(query).toArray();
+    //   res.send(result);
+    // });
+
     app.post('/blood', async (req, res) => {
       const newDonor = req.body;
       const result = await bloodCollection.insertOne(newDonor);

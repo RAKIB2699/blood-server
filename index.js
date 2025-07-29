@@ -58,6 +58,30 @@ async function run() {
       res.send(result);
     });
 
+
+    //for admin
+    app.get('/stats/total-donors', async (req, res) => {
+      const count = await bloodCollection.countDocuments({ role: 'donor' });
+      res.send({ total: count });
+    });
+
+    app.get('/api/stats/total-funds', async (req, res) => {
+      const result = await fundsCollection.aggregate([
+        { $group: { _id: null, total: { $sum: "$amount" } } }
+      ]).toArray();
+      const total = result[0]?.total || 0;
+      res.send({ total });
+    });
+
+    app.get('/api/stats/total-donation-requests', async (req, res) => {
+      const count = await donationRequestsCollection.estimatedDocumentCount();
+      res.send({ total: count });
+    });
+
+
+
+
+
     //  Update user by email
     app.put('/users/:email', async (req, res) => {
       try {

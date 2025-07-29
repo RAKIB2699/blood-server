@@ -74,34 +74,34 @@ async function run() {
       }
     });
 
-    app.patch('/update-profile/:email', async (req, res) => {
-      const email = req.params.email;
-      const updateData = req.body;
+    // app.patch('/update-profile/:email', async (req, res) => {
+    //   const email = req.params.email;
+    //   const updateData = req.body;
 
-      try {
-        const filter = { email };
-        const updateDoc = {
-          $set: {
-            name: updateData.name,
-            avatar: updateData.avatar,
-            bloodGroup: updateData.bloodGroup,
-            district: updateData.district,
-            upazila: updateData.upazila,
-          },
-        };
+    //   try {
+    //     const filter = { email };
+    //     const updateDoc = {
+    //       $set: {
+    //         name: updateData.name,
+    //         avatar: updateData.avatar,
+    //         bloodGroup: updateData.bloodGroup,
+    //         district: updateData.district,
+    //         upazila: updateData.upazila,
+    //       },
+    //     };
 
-        const result = await usersCollection.updateOne(filter, updateDoc);
+    //     const result = await usersCollection.updateOne(filter, updateDoc);
 
-        if (result.matchedCount === 0) {
-          return res.status(404).send({ success: false, message: "User not found" });
-        }
+    //     if (result.matchedCount === 0) {
+    //       return res.status(404).send({ success: false, message: "User not found" });
+    //     }
 
-        res.send({ success: true, message: "Profile updated" });
-      } catch (err) {
-        console.error(err);
-        res.status(500).send({ success: false, message: "Update failed" });
-      }
-    });
+    //     res.send({ success: true, message: "Profile updated" });
+    //   } catch (err) {
+    //     console.error(err);
+    //     res.status(500).send({ success: false, message: "Update failed" });
+    //   }
+    // });
 
 
 

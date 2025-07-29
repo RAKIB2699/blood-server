@@ -43,7 +43,7 @@ async function run() {
     });
 
     app.get('/get-user-role', async (req, res) => {
-      console.log("Query params received:", req.query);  // debug line
+      console.log("Query params received:", req.query);
 
       const email = req.query.email;
       if (!email) {
@@ -57,6 +57,52 @@ async function run() {
 
       res.send({ role: user.role, status: user.status });
     });
+
+    app.get('/get-user', async (req, res) => {
+      const email = req.query.email;
+      if (!email) return res.status(400).send({ message: "Email is required" });
+
+      try {
+        const user = await usersCollection.findOne({ email });
+        if (!user) {
+          return res.status(404).send({ message: "User not found" });
+        }
+        res.send(user);
+      } catch (err) {
+        console.error(err);
+        res.status(500).send({ message: "Server error" });
+      }
+    });
+
+    app.patch('/update-profile/:email', async (req, res) => {
+      const email = req.params.email;
+      const updateData = req.body;
+
+      try {
+        const filter = { email };
+        const updateDoc = {
+          $set: {
+            name: updateData.name,
+            avatar: updateData.avatar,
+            bloodGroup: updateData.bloodGroup,
+            district: updateData.district,
+            upazila: updateData.upazila,
+          },
+        };
+
+        const result = await usersCollection.updateOne(filter, updateDoc);
+
+        if (result.matchedCount === 0) {
+          return res.status(404).send({ success: false, message: "User not found" });
+        }
+
+        res.send({ success: true, message: "Profile updated" });
+      } catch (err) {
+        console.error(err);
+        res.status(500).send({ success: false, message: "Update failed" });
+      }
+    });
+
 
 
 

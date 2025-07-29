@@ -1,18 +1,19 @@
-require('dotenv').config()
+require('dotenv').config();
 const express = require('express');
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const cors = require('cors');
+
 const app = express();
 const port = process.env.PORT || 3000;
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-
-
+// MongoDB URI
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.aekf2wv.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
-
+// MongoDB client
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -23,120 +24,118 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-
     await client.connect();
 
     const bloodCollection = client.db('bloodDB').collection('blood');
+    const donationCollection = client.db('bloodDB').collection('donationRequests');
 
-    app.get('/blood', async (req, res) => {
-      const { bloodGroup, districtId, upazila } = req.query;
-      const query = {
-        role: "donor",
-        status: "active",
-      };
-      if (bloodGroup) query.bloodGroup = bloodGroup;
-      if (districtId) query.districtId = districtId;
-      if (upazila) query.upazila = upazila;
-
-      const result = await bloodCollection.find(query).toArray();
-      res.send(result);
-    });
-
-    app.get('/get-user-role', async (req, res) => {
-      console.log("Query params received:", req.query);
-
-      const email = req.query.email;
-      if (!email) {
-        return res.status(400).send({ error: true, message: "Email is required" });
-      }
-
-      const user = await bloodCollection.findOne({ email: email });
-      if (!user) {
-        return res.status(404).send({ error: true, message: "User not found" });
-      }
-
-      res.send({ role: user.role, status: user.status });
-    });
-
-    app.get('/get-user', async (req, res) => {
-      const email = req.query.email;
-      if (!email) return res.status(400).send({ message: "Email is required" });
-
+    // 👤 Get all users (needed for admin, volunteers list, etc.)
+    app.get('/users', async (req, res) => {
       try {
-        const user = await usersCollection.findOne({ email });
-        if (!user) {
-          return res.status(404).send({ message: "User not found" });
-        }
-        res.send(user);
-      } catch (err) {
-        console.error(err);
-        res.status(500).send({ message: "Server error" });
+        const users = await bloodCollection.find({}).toArray();
+        res.send(users);
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Failed to fetch users' });
       }
     });
 
-    // app.patch('/update-profile/:email', async (req, res) => {
-    //   const email = req.params.email;
-    //   const updateData = req.body;
+    //  Get user by email
+    app.get('/users/:email', async (req, res) => {
+      try {
+        const email = req.params.email;
+        const user = await bloodCollection.findOne({ email });
+        if (!user) return res.status(404).send({ error: true, message: 'User not found' });
+        res.send(user);
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Error fetching user' });
+      }
+    });
 
-    //   try {
-    //     const filter = { email };
-    //     const updateDoc = {
-    //       $set: {
-    //         name: updateData.name,
-    //         avatar: updateData.avatar,
-    //         bloodGroup: updateData.bloodGroup,
-    //         district: updateData.district,
-    //         upazila: updateData.upazila,
-    //       },
-    //     };
+    //  Update user by email
+    app.put('/users/:email', async (req, res) => {
+      try {
+        const email = req.params.email;
+        const updateData = req.body;
 
-    //     const result = await usersCollection.updateOne(filter, updateDoc);
+        const result = await bloodCollection.updateOne(
+          { email },
+          { $set: updateData }
+        );
 
-    //     if (result.matchedCount === 0) {
-    //       return res.status(404).send({ success: false, message: "User not found" });
-    //     }
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Failed to update user' });
+      }
+    });
 
-    //     res.send({ success: true, message: "Profile updated" });
-    //   } catch (err) {
-    //     console.error(err);
-    //     res.status(500).send({ success: false, message: "Update failed" });
-    //   }
-    // });
+    //  Get donors by filters (bloodGroup, districtId, upazila)
+    app.get('/blood', async (req, res) => {
+      try {
+        const { bloodGroup, districtId, upazila } = req.query;
+        const query = {
+          role: "donor",
+          status: "active",
+        };
+        if (bloodGroup) query.bloodGroup = bloodGroup;
+        if (districtId) query.districtId = districtId;
+        if (upazila) query.upazila = upazila;
 
+        const result = await bloodCollection.find(query).toArray();
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Failed to fetch donors' });
+      }
+    });
 
+    //  Get user role and status
+    app.get('/get-user-role', async (req, res) => {
+      try {
+        const email = req.query.email;
+        if (!email) return res.status(400).send({ error: true, message: 'Email is required' });
 
+        const user = await bloodCollection.findOne({ email });
+        if (!user) return res.status(404).send({ error: true, message: 'User not found' });
 
+        res.send({ role: user.role, status: user.status });
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Failed to fetch user role' });
+      }
+    });
 
-    // app.get('/request', async (req, res) => {
-    //   const status = req.query.status;
-    //   const query = status ? { status } : {};
-    //   const result = await donationCollection.find(query).toArray();
-    //   res.send(result);
-    // });
-
+    //  Add a new user (donor/volunteer/admin)
     app.post('/blood', async (req, res) => {
-      const newDonor = req.body;
-      const result = await bloodCollection.insertOne(newDonor);
+      try {
+        const newUser = req.body;
+        const result = await bloodCollection.insertOne(newUser);
+        res.send(result);
+      } catch (error) {
+        res.status(500).send({ error: true, message: 'Failed to add user' });
+      }
+    });
+  //  donation-request
+    app.post('/donation-requests', async (req, res) => {
+      const data = req.body;
+      const result = await donationCollection.insertOne(data);
       res.send(result);
     });
 
 
+    // Ping MongoDB to confirm connection
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } finally {
+    console.log(" Successfully connected to MongoDB!");
 
-    // await client.close();
+  } finally {
+    // Do not close the client to keep the connection alive on server
   }
 }
 run().catch(console.dir);
 
-
-
-
+// Root route
 app.get('/', (req, res) => {
-  res.send('hellooooo')
-})
+  res.send('🩸 Blood Donation App Backend is Running');
+});
 
+// Start the server
 app.listen(port, () => {
-  console.log(`server running on port ${port}`);
-})
+  console.log(`🚀 Server running on port ${port}`);
+});

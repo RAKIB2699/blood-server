@@ -51,6 +51,13 @@ async function run() {
       }
     });
 
+    //my donation request
+    app.get('/donation-requests', async (req, res) => {
+      const email = req.query.email;
+      const result = await donationCollection.find({ requesterEmail: email }).toArray();
+      res.send(result);
+    });
+
     //  Update user by email
     app.put('/users/:email', async (req, res) => {
       try {
@@ -102,6 +109,14 @@ async function run() {
       }
     });
 
+    // GET donation requests by email
+    app.get('/donation-requests', async (req, res) => {
+      const { email } = req.query;
+      const query = email ? { requesterEmail: email } : {};
+      const requests = await donationRequestCollection.find(query).toArray();
+      res.send(requests);
+    });
+
     //  Add a new user (donor/volunteer/admin)
     app.post('/blood', async (req, res) => {
       try {
@@ -112,7 +127,7 @@ async function run() {
         res.status(500).send({ error: true, message: 'Failed to add user' });
       }
     });
-  //  donation-request
+    //  donation-request
     app.post('/donation-requests', async (req, res) => {
       const data = req.body;
       const result = await donationCollection.insertOne(data);

@@ -56,6 +56,12 @@ async function run() {
       res.send(result);
     });
 
+    //all pending donation request
+    app.get('/all-pending-donation', async (req, res) => {
+
+      const result = await donationCollection.find({ status: 'pending' }).toArray();
+      res.send(result)
+    })
 
     //for admin
     app.get('/stats/total-donors', async (req, res) => {
@@ -88,12 +94,22 @@ async function run() {
     // for status change
     app.patch('/donation-requests/:id', async (req, res) => {
       const id = req.params.id;
-      const { status } = req.body;
-      const result = await donationCollection.updateOne(
-        { _id: new ObjectId(id) },
-        { $set: { status } }
-      );
-      res.send(result);
+      const { status, donorName, donorEmail } = req.body;
+      if (donorName && donorEmail) {
+        const result = await donationCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: { status,donorName,donorEmail } }
+        );
+         res.send(result);
+      } else {
+        const result = await donationCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: { status } }
+        );
+         res.send(result);
+      }
+
+     
     });
 
     app.delete('/donation-requests/:id', async (req, res) => {
@@ -187,7 +203,7 @@ async function run() {
     // GET donation requests by email
     app.get('/donation-req/:id', async (req, res) => {
       const id = req.params.id
-      const query = {_id: new ObjectId(id)}
+      const query = { _id: new ObjectId(id) }
       const result = await donationCollection.findOne(query);
       res.send(result);
     });
@@ -211,18 +227,18 @@ async function run() {
     });
 
     //update donation request
-    app.patch('/edit-donation-request/:id', async (req,res)=>{
+    app.patch('/edit-donation-request/:id', async (req, res) => {
       const updatedData = req.body;
       const result = await donationCollection.updateOne(
-        {_id : new ObjectId(req.params.id)},
-        {$set : updatedData}
+        { _id: new ObjectId(req.params.id) },
+        { $set: updatedData }
       )
       res.send(result)
     })
 
     // for  blog
     app.post('/blogs', async (req, res) => {
-      const { title, thumbnail, content,status } = req.body;
+      const { title, thumbnail, content, status } = req.body;
 
       if (!title || !thumbnail || !content) {
         return res.status(400).json({ message: 'All fields are required' });
@@ -245,69 +261,69 @@ async function run() {
       res.send(blogs);
     });
     // ✅ EDIT blog by ID
-app.put('/blogs/:id', async (req, res) => {
-  try {
-    const blogId = req.params.id;
-    const updateData = req.body; // e.g. { title, content, thumbnail }
+    app.put('/blogs/:id', async (req, res) => {
+      try {
+        const blogId = req.params.id;
+        const updateData = req.body; // e.g. { title, content, thumbnail }
 
-    const result = await blogCollection.updateOne(
-      { _id: new ObjectId(blogId) },
-      { $set: updateData }
-    );
+        const result = await blogCollection.updateOne(
+          { _id: new ObjectId(blogId) },
+          { $set: updateData }
+        );
 
-    if (result.modifiedCount === 1) {
-      res.status(200).send({ message: 'Blog updated successfully' });
-    } else {
-      res.status(404).send({ message: 'Blog not found or no changes made' });
-    }
-  } catch (err) {
-    res.status(500).send({ error: err.message });
-  }
-});
-
-
-// ✅ PUBLISH/UNPUBLISH blog by ID
-app.patch('/blogs/:id/status', async (req, res) => {
-  try {
-    const blogId = req.params.id;
-    const { status } = req.body; // must be 'published' or 'draft'
-
-    if (!['published', 'draft'].includes(status)) {
-      return res.status(400).send({ message: 'Invalid status value' });
-    }
-
-    const result = await blogCollection.updateOne(
-      { _id: new ObjectId(blogId) },
-      { $set: { status } }
-    );
-
-    if (result.modifiedCount === 1) {
-      res.status(200).send({ message: `Blog status updated to ${status}` });
-    } else {
-      res.status(404).send({ message: 'Blog not found or status unchanged' });
-    }
-  } catch (err) {
-    res.status(500).send({ error: err.message });
-  }
-});
+        if (result.modifiedCount === 1) {
+          res.status(200).send({ message: 'Blog updated successfully' });
+        } else {
+          res.status(404).send({ message: 'Blog not found or no changes made' });
+        }
+      } catch (err) {
+        res.status(500).send({ error: err.message });
+      }
+    });
 
 
-// ✅ DELETE blog by ID
-app.delete('/blogs/:id', async (req, res) => {
-  try {
-    const blogId = req.params.id;
+    // ✅ PUBLISH/UNPUBLISH blog by ID
+    app.patch('/blogs/:id/status', async (req, res) => {
+      try {
+        const blogId = req.params.id;
+        const { status } = req.body; // must be 'published' or 'draft'
 
-    const result = await blogCollection.deleteOne({ _id: new ObjectId(blogId) });
+        if (!['published', 'draft'].includes(status)) {
+          return res.status(400).send({ message: 'Invalid status value' });
+        }
 
-    if (result.deletedCount === 1) {
-      res.status(200).send({ message: 'Blog deleted successfully' });
-    } else {
-      res.status(404).send({ message: 'Blog not found' });
-    }
-  } catch (err) {
-    res.status(500).send({ error: err.message });
-  }
-});
+        const result = await blogCollection.updateOne(
+          { _id: new ObjectId(blogId) },
+          { $set: { status } }
+        );
+
+        if (result.modifiedCount === 1) {
+          res.status(200).send({ message: `Blog status updated to ${status}` });
+        } else {
+          res.status(404).send({ message: 'Blog not found or status unchanged' });
+        }
+      } catch (err) {
+        res.status(500).send({ error: err.message });
+      }
+    });
+
+
+    // ✅ DELETE blog by ID
+    app.delete('/blogs/:id', async (req, res) => {
+      try {
+        const blogId = req.params.id;
+
+        const result = await blogCollection.deleteOne({ _id: new ObjectId(blogId) });
+
+        if (result.deletedCount === 1) {
+          res.status(200).send({ message: 'Blog deleted successfully' });
+        } else {
+          res.status(404).send({ message: 'Blog not found' });
+        }
+      } catch (err) {
+        res.status(500).send({ error: err.message });
+      }
+    });
 
 
     // Ping MongoDB to confirm connection
